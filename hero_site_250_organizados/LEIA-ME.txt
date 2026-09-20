@@ -1,0 +1,14 @@
+PACOTE ORGANIZADO PARA O HERO
+
+250 arquivos WebP numerados sem lacunas: frames/frame_0001.webp até frame_0250.webp.
+Resolução: 1672 x 941. Arquivos copiados dos WebPs sem perdas já reconstruídos, sem nova edição ou compressão.
+67 imagens distintas de IA. As outras 183 posições repetem a reconstrução cronologicamente mais próxima. Não são 250 movimentos diferentes: ainda podem aparecer saltos e pequenas variações da IA.
+Todos os 67 quadros reconstruídos foram usados e permanecem na sua posição original. Primeiro e último preservados.
+
+PARA SUBIR NO SITE
+Copie a pasta frames e manifest.json para a pasta pública do site.
+Com 250 posições de scroll, calcule index = Math.round(progresso * 249), com progresso entre 0 e 1.
+Use manifest.frames[index].image como URL: esse campo reaproveita os mesmos 67 endereços, evitando carregar as cópias. O campo file oferece os 250 nomes consecutivos para bibliotecas que exigem esse padrão.
+Ao hospedar em uma subpasta, acrescente o prefixo correto às URLs.
+Abra previa.html para testar a sequência pelo scroll ou pelo controle deslizante. A prévia funciona também localmente e usa somente 67 imagens.
+ordem.csv registra qual reconstrução ocupa cada uma das 250 posições.
