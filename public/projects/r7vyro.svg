@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675" width="1200" height="675">
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop offset="0" stop-color="#040407"/>
+      <stop offset="0.6" stop-color="#0e1017"/>
+      <stop offset="1" stop-color="#2a2c34"/>
+    </linearGradient>
+    <linearGradient id="rock" x2=".6" y2="1">
+      <stop offset="0" stop-color="#55565e"/>
+      <stop offset=".45" stop-color="#19191e"/>
+      <stop offset="1" stop-color="#030305"/>
+    </linearGradient>
+    <linearGradient id="fog" x2="0" y2="1">
+      <stop offset="0" stop-color="#8890aa" stop-opacity="0"/>
+      <stop offset=".5" stop-color="#b0b8d0" stop-opacity=".12"/>
+      <stop offset="1" stop-color="#06070a" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="r7logo" x1="0" y1="0" x2="100" y2="88" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#8e9099" />
+      <stop offset=".48" stop-color="#ffffff" />
+      <stop offset="1" stop-color="#9a9ba4" />
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="40%" r="50%">
+      <stop offset="0%" stop-color="#5865f2" stop-opacity="0.25"/>
+      <stop offset="60%" stop-color="#5865f2" stop-opacity="0.05"/>
+      <stop offset="100%" stop-color="#040407" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <!-- Sky background -->
+  <rect width="1200" height="675" fill="url(#sky)"/>
+
+  <!-- Ambient light glow -->
+  <circle cx="600" cy="280" r="420" fill="url(#glow)"/>
+
+  <!-- Mountain layers -->
+  <path fill="#2e2e34" d="m0 430 160-152 80 47 135-194 142 183 52-62 126 128 161-219 65 104 39-35 140 226v244H0Z"/>
+  <path fill="url(#rock)" d="m0 519 121-99 78 22 256-371 183 259 76-45 160 137 112-94 214 183v189H0Z"/>
+  <path fill="#a0a0a3" opacity=".25" d="m455 71-81 204 82-69 35 63 63 20ZM876 161l-44 125 61-57 28 36z"/>
+  <path fill="#121216" d="m455 71 3 147 49 123 33 149 79-165zM121 420l41 129 37-107ZM714 285l-67 174 129-121z"/>
+  <path fill="#050507" d="m0 623 167-77 136 64 140-169 101 132 92-71 144 101 69-145 101 77 98-49 152 145v69H0Z"/>
+  <rect y="320" width="1200" height="300" fill="url(#fog)"/>
+
+  <!-- Semi-translucent dark scrim -->
+  <rect width="1200" height="675" fill="#06080d" fill-opacity="0.45"/>
+
+  <!-- R7VYRO Centered Brand Badge -->
+  <g transform="translate(600, 240)">
+    <!-- Logo Symbol -->
+    <g transform="translate(-65, -85) scale(1.3)">
+      <path fill="url(#r7logo)" d="M3 7h64c39 0 39 47 0 47H53L35 37h32c14 0 14-14 0-14H20zM8 37h24l52 50H58z"/>
+    </g>
+    
+    <!-- Wordmark -->
+    <text y="75" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="44" font-weight="800" letter-spacing="10" fill="#ffffff">
+      R7VYRO
+    </text>
+    
+    <!-- Subtitle -->
+    <text y="112" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="14" font-weight="600" letter-spacing="6" fill="#98a4b3">
+      ESTRATÉGIA · DESIGN · TECNOLOGIA
+    </text>
+    
+    <!-- Pill indicator -->
+    <rect x="-95" y="132" width="190" height="26" rx="13" fill="#ffffff" fill-opacity="0.08" stroke="#ffffff" stroke-opacity="0.15" stroke-width="1"/>
+    <text y="149" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="11" font-weight="600" letter-spacing="2" fill="#d2dbe6">
+      r7vyro.com.br
+    </text>
+  </g>
+</svg>
