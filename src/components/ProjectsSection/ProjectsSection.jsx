@@ -1,6 +1,8 @@
-import { useEffect, useRef, useState } from 'react'
-import { motion as Motion, useAnimationFrame, useInView, useMotionValue, useReducedMotion } from 'motion/react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { animate, motion as Motion, useAnimationFrame, useInView, useMotionValue } from 'motion/react'
 import { useLanguage } from '../../i18n/context.js'
+import ProjectVideo from './ProjectVideo.jsx'
+import ProjectLightbox from './ProjectLightbox.jsx'
 import './ProjectsSection.css'
 
 const projects = [
@@ -90,6 +92,11 @@ const projects = [
   }
 ]
 
+function wrapOffset(value, cycleWidth) {
+  if (!cycleWidth) return 0
+  return -(((-value % cycleWidth) + cycleWidth) % cycleWidth)
+}
+
 export default function ProjectsSection() {
   const { t } = useLanguage()
   const viewport = useRef(null)
@@ -97,49 +104,85 @@ export default function ProjectsSection() {
   const width = useRef(0)
   const dragging = useRef(false)
   const dragged = useRef(false)
+  const stepAnim = useRef(null)
   const visible = useInView(viewport)
-  const reduced = useReducedMotion()
   const x = useMotionValue(0)
   const [paused, setPaused] = useState(false)
   const [hovered, setHovered] = useState(false)
   const [focused, setFocused] = useState(false)
+  const [activePreview, setActivePreview] = useState(null)
 
-  const move = amount => {
+  const move = useCallback(amount => {
     if (width.current) {
-      x.set(-((-(x.get() + amount) % width.current + width.current) % width.current))
+      x.set(wrapOffset(x.get() + amount, width.current))
     }
-  }
+  }, [x])
+
+  const stopStepAnim = useCallback(() => {
+    if (stepAnim.current) {
+      stepAnim.current.stop()
+      stepAnim.current = null
+    }
+  }, [])
 
   useEffect(() => {
     const observer = new ResizeObserver(() => {
       if (group.current) {
         width.current = group.current.getBoundingClientRect().width
         if (width.current) {
-          x.set(-(((-x.get() % width.current) + width.current) % width.current))
+          x.set(wrapOffset(x.get(), width.current))
         }
       }
     })
     if (group.current) observer.observe(group.current)
-    return () => observer.disconnect()
-  }, [x])
+    return () => {
+      observer.disconnect()
+      stopStepAnim()
+    }
+  }, [x, stopStepAnim])
 
   useAnimationFrame((_, delta) => {
-    if (visible && !reduced && !paused && !hovered && !focused && !dragging.current) {
-      move(-Math.min(delta, 40) * 0.025)
+    if (visible && !paused && !hovered && !focused && !dragging.current && !activePreview && !stepAnim.current) {
+      move(-Math.min(delta, 40) * 0.028)
     }
   })
 
   const step = direction => {
     setPaused(true)
-    if (width.current && projects.length) {
-      move(direction * (width.current / projects.length))
+    if (!width.current || !projects.length) return
+    stopStepAnim()
+    const cardStep = width.current / projects.length
+    const start = x.get()
+    const target = start + direction * cardStep
+    stepAnim.current = animate(start, target, {
+      duration: 0.45,
+      ease: [0.22, 1, 0.36, 1],
+      onUpdate: latest => {
+        x.set(wrapOffset(latest, width.current))
+      },
+      onComplete: () => {
+        stepAnim.current = null
+      },
+    })
+  }
+
+  const handleWheel = event => {
+    if (Math.abs(event.deltaX) > Math.abs(event.deltaY) && Math.abs(event.deltaX) > 2) {
+      stopStepAnim()
+      move(-event.deltaX)
     }
   }
 
   return (
     <section id="projetos" className="projects-section" aria-labelledby="projects-title">
       <div className="projects-container">
-        <header className="projects-heading">
+        <Motion.header
+          className="projects-heading"
+          initial={{ opacity: 0, y: 20 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.25 }}
+          transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
+        >
           <div>
             <p className="profile-kicker">{t('DA IDEIA À PRÁTICA', 'FROM IDEA TO PRACTICE')}</p>
             <h2 id="projects-title">{t('Meus projetos', 'My projects')}<span>.</span></h2>
@@ -147,23 +190,21 @@ export default function ProjectsSection() {
           </div>
           <div className="ticker-controls">
             <button type="button" onClick={() => step(1)} aria-label={t('Projetos anteriores', 'Previous projects')}>←</button>
-            {!reduced && (
-              <button
-                type="button"
-                aria-pressed={paused}
-                onClick={() => setPaused(value => !value)}
-                aria-label={paused ? t('Retomar movimento', 'Resume motion') : t('Pausar movimento', 'Pause motion')}
-              >
-                {paused ? '▶' : '⏸'}
-              </button>
-            )}
+            <button
+              type="button"
+              aria-pressed={paused}
+              onClick={() => { stopStepAnim(); setPaused(value => !value) }}
+              aria-label={paused ? t('Retomar movimento', 'Resume motion') : t('Pausar movimento', 'Pause motion')}
+            >
+              {paused ? '▶' : '⏸'}
+            </button>
             <button type="button" onClick={() => step(-1)} aria-label={t('Próximos projetos', 'Next projects')}>→</button>
           </div>
-        </header>
+        </Motion.header>
 
         <div
           ref={viewport}
-          className={`projects-viewport${visible && !paused && !reduced ? ' is-playing' : ''}`}
+          className={`projects-viewport${visible && !paused && !activePreview ? ' is-playing' : ''}`}
           tabIndex={0}
           role="region"
           aria-roledescription={t('carrossel', 'carousel')}
@@ -172,6 +213,7 @@ export default function ProjectsSection() {
           onMouseLeave={() => setHovered(false)}
           onFocus={() => setFocused(true)}
           onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false) }}
+          onWheel={handleWheel}
           onKeyDown={event => {
             if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
               event.preventDefault()
@@ -182,10 +224,13 @@ export default function ProjectsSection() {
           <Motion.div
             className="projects-track"
             style={{ x }}
-            onPointerDown={() => { dragged.current = false }}
+            onPointerDown={() => { stopStepAnim(); dragged.current = false }}
             onClickCapture={event => { if (dragged.current) { event.preventDefault(); event.stopPropagation() } }}
-            onPanStart={() => { dragging.current = true; dragged.current = true }}
-            onPan={(_, info) => move(info.delta.x)}
+            onPanStart={() => { dragging.current = true }}
+            onPan={(_, info) => {
+              if (Math.abs(info.offset.x) > 5) dragged.current = true
+              move(info.delta.x)
+            }}
             onPanEnd={() => { dragging.current = false }}
             onPointerCancel={() => { dragging.current = false }}
           >
@@ -200,47 +245,43 @@ export default function ProjectsSection() {
                   <article className={`project-card project-${project.id}`} key={project.name}>
                     <div className="project-cover">
                       <div className="project-browser-bar" aria-hidden="true">
-                        <i/><i/><i/>
+                        <i /><i /><i />
                         <span>{project.browser || project.name}</span>
                       </div>
-                      <div className="project-screen">
-                        {project.video && !reduced ? (
-                          <video
-                            className="project-screen-video"
-                            poster={project.image}
-                            muted
-                            loop
-                            playsInline
-                            autoPlay
-                            preload="metadata"
-                          >
-                            <source src={project.video} type="video/mp4" />
-                            <img
-                              src={project.image}
-                              width="1600"
-                              height="900"
-                              loading="lazy"
-                              decoding="async"
-                              draggable={false}
-                              alt={t(`Tela de ${project.name}`, `${project.name} screen`)}
-                            />
-                          </video>
-                        ) : (
-                          <img
-                            src={project.image}
-                            width="1600"
-                            height="900"
-                            loading="lazy"
-                            decoding="async"
-                            draggable={false}
-                            alt={t(`Tela de ${project.name}`, `${project.name} screen`)}
-                          />
-                        )}
-                      </div>
+                      <ProjectVideo
+                        project={project}
+                        tabIndex={copy ? -1 : 0}
+                        onOpenPreview={setActivePreview}
+                      />
                     </div>
                     <div className="project-details">
                       <p className="project-category">{t(...project.category)}</p>
-                      <h3>{project.name}<span aria-hidden="true">↗</span></h3>
+                      <h3>
+                        {project.url ? (
+                          <a
+                            href={project.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            tabIndex={copy ? -1 : 0}
+                            className="project-title-link"
+                            onFocus={() => width.current && projects.length && x.set(-projectIndex * (width.current / projects.length))}
+                          >
+                            <span>{project.name}</span>
+                            <span className="project-title-arrow" aria-hidden="true">↗</span>
+                          </a>
+                        ) : (
+                          <button
+                            type="button"
+                            tabIndex={copy ? -1 : 0}
+                            className="project-title-link"
+                            onClick={() => setActivePreview(project)}
+                            onFocus={() => width.current && projects.length && x.set(-projectIndex * (width.current / projects.length))}
+                          >
+                            <span>{project.name}</span>
+                            <span className="project-title-arrow" aria-hidden="true">▶</span>
+                          </button>
+                        )}
+                      </h3>
                       <p className="project-description">{t(...project.description)}</p>
                       <p className="project-stack">{project.stack}</p>
                       <div className="project-links">
@@ -266,10 +307,17 @@ export default function ProjectsSection() {
                             {t('Ver código', 'View code')} ↗
                           </a>
                         )}
-                        {!project.url && !project.repo && (
-                          <span className="project-status-badge">
-                            {t('Demonstração em vídeo', 'Video showcase')}
-                          </span>
+                        {project.video && (
+                          <button
+                            type="button"
+                            className={!project.url && !project.repo ? 'project-status-badge project-demo-btn' : 'project-demo-inline'}
+                            tabIndex={copy ? -1 : 0}
+                            onClick={() => setActivePreview(project)}
+                          >
+                            {!project.url && !project.repo
+                              ? t('Assistir demonstração ↗', 'Watch demo ↗')
+                              : t('Tela cheia', 'Fullscreen')}
+                          </button>
                         )}
                       </div>
                     </div>
@@ -280,9 +328,15 @@ export default function ProjectsSection() {
           </Motion.div>
         </div>
 
-        <p className="projects-hint"><span aria-hidden="true">↔</span> {t('Arraste para explorar', 'Drag to explore')}</p>
+        <p className="projects-hint"><span aria-hidden="true">↔</span> {t('Arraste para explorar · clique no vídeo para ampliar', 'Drag to explore · click a video to expand')}</p>
 
-        <div className="community-cta-wrap">
+        <Motion.div
+          className="community-cta-wrap"
+          initial={{ opacity: 0, y: 16 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.5 }}
+          transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+        >
           <a
             href="https://discord.gg/8kYXZkCCPK"
             target="_blank"
@@ -297,8 +351,10 @@ export default function ProjectsSection() {
               {t('Entrar na comunidade', 'Join the community')} <span className="discord-btn-highlight">Build Lab</span>
             </span>
           </a>
-        </div>
+        </Motion.div>
       </div>
+
+      <ProjectLightbox project={activePreview} onClose={() => setActivePreview(null)} />
     </section>
   )
 }

@@ -1,3 +1,18 @@
-export default function HeroCanvas({ canvasRef, ready }) {
-  return <canvas ref={canvasRef} className={`hero-canvas ${ready ? 'is-ready' : ''}`} aria-hidden="true" />
+export default function HeroCanvas({ imgRef, src, ready, onLoad, onError }) {
+  return (
+    <img
+      ref={imgRef}
+      src={src}
+      width="1672"
+      height="941"
+      fetchPriority="high"
+      decoding="async"
+      draggable={false}
+      alt=""
+      aria-hidden="true"
+      className={`hero-portrait ${ready ? 'is-ready' : ''}`}
+      onLoad={onLoad}
+      onError={onError}
+    />
+  )
 }

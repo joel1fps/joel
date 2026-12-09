@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react'
-import { useMotionValue, useReducedMotion } from 'motion/react'
+import { useMotionValue } from 'motion/react'
 import { createFrameLoader } from '../utils/frameLoader.js'
 import { createFrameLighting } from '../utils/frameLighting.js'
+import { extractUniqueFrames, mapProgressToPoseIndex } from '../utils/heroSequence.js'
+import { getLenis, subscribeSmoothScroll } from '../scroll/smoothScroll.js'
 
 export default function useFrameSequence(containerRef, canvasRef) {
-  const reduced = useReducedMotion()
   const [status, setStatus] = useState('loading')
   const [count, setCount] = useState(0)
   const scrollYProgress = useMotionValue(0)
@@ -13,7 +14,7 @@ export default function useFrameSequence(containerRef, canvasRef) {
     const abort = new AbortController()
     const canvas = canvasRef.current
     if (!canvas) return
-    const context = canvas.getContext('2d', { alpha: false, desynchronized: true })
+    const context = canvas.getContext('2d', { alpha: false })
     if (context) {
       context.imageSmoothingEnabled = true
       context.imageSmoothingQuality = 'high'
@@ -26,40 +27,53 @@ export default function useFrameSequence(containerRef, canvasRef) {
     let lastExposure = ''
     let frames = []
     let firstDraw = false
+    let initializedScroll = false
     let currentProgress = 0
     let targetProgress = 0
+    let lastTimestamp = 0
 
-    function updateTargetProgress() {
-      if (reduced) {
-        targetProgress = 0
-        return
-      }
+    function measureProgress(lenis) {
       const track = containerRef.current
-      if (!track || !canvas) return
-      const range = track.offsetHeight - canvas.clientHeight
-      if (range <= 0) {
-        targetProgress = 0
-      } else {
-        const top = track.getBoundingClientRect().top
-        targetProgress = Math.max(0, Math.min(1, -top / range))
+      if (!track || !canvas) return 0
+      const viewportHeight = canvas.clientHeight || window.innerHeight
+      const range = track.offsetHeight - viewportHeight
+      if (range <= 0) return 0
+      // Prefer sub-pixel Lenis scroll when active; fall back to layout rect
+      const activeLenis = lenis || getLenis()
+      if (activeLenis && Number.isFinite(activeLenis.scroll)) {
+        const relativeY = activeLenis.scroll - track.offsetTop
+        return Math.max(0, Math.min(1, relativeY / range))
+      }
+      const top = track.getBoundingClientRect().top
+      return Math.max(0, Math.min(1, -top / range))
+    }
+
+    function updateTargetProgress(lenis) {
+      targetProgress = measureProgress(lenis)
+      if (!initializedScroll && frames.length > 0) {
+        currentProgress = targetProgress
+        initializedScroll = true
       }
     }
 
-    function renderLoop() {
+    function renderLoop(timestamp) {
       raf = 0
       if (!loader || disposed || !canvas || !context) return
 
-      // Smooth interpolation (lerp) towards target progress
-      if (reduced) {
-        currentProgress = 0
+      const now = timestamp || performance.now()
+      const dt = lastTimestamp ? Math.min(0.05, Math.max(0.001, (now - lastTimestamp) / 1000)) : 1 / 60
+      lastTimestamp = now
+
+      const diff = targetProgress - currentProgress
+      if (Math.abs(diff) < 0.00025) {
+        currentProgress = targetProgress
+        lastTimestamp = 0
       } else {
-        const diff = targetProgress - currentProgress
-        if (Math.abs(diff) < 0.0005) {
-          currentProgress = targetProgress
-        } else {
-          // Smooth damping
-          currentProgress += diff * 0.14
-        }
+        // Tight micro-damping so Lenis drives smooth inertia without swampy double-lag,
+        // while native scrollbar drags and touch still glide cleanly.
+        const responsiveness = getLenis() ? 28 : 16
+        const damping = 1 - Math.exp(-responsiveness * dt)
+        currentProgress += diff * damping
       }
 
       scrollYProgress.set(currentProgress)
@@ -67,10 +81,7 @@ export default function useFrameSequence(containerRef, canvasRef) {
       const totalFrames = frames.length
       if (totalFrames === 0) return
 
-      const frameIndex = reduced
-        ? 0
-        : Math.min(totalFrames - 1, Math.max(0, Math.round(currentProgress * (totalFrames - 1))))
-
+      const frameIndex = mapProgressToPoseIndex(currentProgress, totalFrames)
       loader.setTarget(frameIndex)
       const image = loader.nearest(frameIndex)
 
@@ -82,7 +93,6 @@ export default function useFrameSequence(containerRef, canvasRef) {
         return
       }
 
-      // Exposure correction with cached style update
       const exposure = lighting.correction(image, loader.reference())
       const expStr = exposure.toFixed(4)
       if (lastExposure !== expStr) {
@@ -118,23 +128,23 @@ export default function useFrameSequence(containerRef, canvasRef) {
         setStatus('ready')
       }
 
-      // If progress hasn't reached target yet, keep animating smoothly
       if (currentProgress !== targetProgress && !disposed) {
         raf = requestAnimationFrame(renderLoop)
       }
     }
 
-    const schedule = () => {
-      updateTargetProgress()
+    const schedule = lenis => {
+      updateTargetProgress(lenis && typeof lenis === 'object' && 'scroll' in lenis ? lenis : undefined)
       if (!raf && !disposed) {
         raf = requestAnimationFrame(renderLoop)
       }
     }
 
-    const observer = new ResizeObserver(schedule)
+    const observer = new ResizeObserver(() => schedule())
     observer.observe(canvas)
     if (containerRef.current) observer.observe(containerRef.current)
 
+    const unsubscribeLenis = subscribeSmoothScroll(lenis => schedule(lenis))
     window.addEventListener('resize', schedule, { passive: true })
     window.addEventListener('scroll', schedule, { passive: true })
 
@@ -145,14 +155,14 @@ export default function useFrameSequence(containerRef, canvasRef) {
       })
       .then(manifest => {
         if (disposed) return
-        if (!manifest.frames?.length) throw new Error('Sequência vazia')
+        const uniqueFrames = extractUniqueFrames(manifest.frames)
+        if (!uniqueFrames.length) throw new Error('Sequência vazia')
 
-        // Keep all frames to preserve the intended pacing and timing
-        frames = manifest.frames
+        frames = uniqueFrames
         setCount(frames.length)
-        loader = createFrameLoader(frames, schedule, {
+        loader = createFrameLoader(frames, () => schedule(), {
           mobile: matchMedia('(max-width: 767px)').matches,
-          reduced,
+          onDecode: image => lighting.warm(image),
         })
         schedule()
       })
@@ -165,12 +175,12 @@ export default function useFrameSequence(containerRef, canvasRef) {
       abort.abort()
       loader?.dispose()
       observer.disconnect()
+      unsubscribeLenis()
       window.removeEventListener('resize', schedule)
       window.removeEventListener('scroll', schedule)
       if (raf) cancelAnimationFrame(raf)
     }
-  }, [canvasRef, containerRef, reduced, scrollYProgress])
+  }, [canvasRef, containerRef, scrollYProgress])
 
-  return { status, count, progress: scrollYProgress, reduced }
+  return { status, count, progress: scrollYProgress }
 }
-

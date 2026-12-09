@@ -5,7 +5,7 @@ html[data-theme=dark]{background:#181d21}
 [data-theme=dark] .projects-section,[data-theme=dark] .site-footer{background:#181d21;color:#e6ebee}
 [data-theme=dark] .site-header.in-sections{background:#181d21ed;color:#e6ebee;box-shadow:0 8px 30px #00000012;color-scheme:dark}
 [data-theme=dark] .in-sections .section-navigation{color:#b7c3cb}
-[data-theme=dark] .in-sections .section-navigation a:hover{color:#fff}
+[data-theme=dark] .in-sections .section-navigation a:hover,[data-theme=dark] .in-sections .section-navigation a[aria-current=location]{color:#fff}
 [data-theme=dark] .in-sections .wordmark span{color:#a8bac5}
 [data-theme=dark] .in-sections .theme-toggle,[data-theme=dark] .in-sections .language-picker summary{background:#293239;border-color:#414d55;color:#e0e8ec}
 [data-theme=dark] .in-sections .language-country{color:#b0c0ca}
@@ -19,7 +19,7 @@ html[data-theme=dark]{background:#181d21}
 [data-theme=dark] .mac-toolbar{background:#2b343b;border-color:#414b53}
 [data-theme=dark] .mac-file-label,[data-theme=dark] .mac-window-subtitle{color:#b0bdc6}
 [data-theme=dark] .mac-opener:hover{background:#2b353d}
-[data-theme=dark] .mac-backdrop{background:#dce6ec08}
+[data-theme=dark] .mac-backdrop{background:rgba(8,11,15,.55)}
 [data-theme=dark] .typewriter-stage,[data-theme=dark] .contact-intro{color:#c2cdd4}
 [data-theme=dark] .typewriter-actions{color:#a5b5bf}
 [data-theme=dark] .typewriter-actions button,[data-theme=dark] .typing-cursor{color:#bfd9e8}
@@ -34,14 +34,7 @@ html[data-theme=dark]{background:#181d21}
 [data-theme=dark] .profile-contact-card>svg,[data-theme=dark] .contact-card-arrow{color:#bbd0dc}
 [data-theme=dark] .contact-description{color:#aebfc9}
 [data-theme=dark] .ticker-controls button{color:#c3d3dd;border-color:#4a5b66}
-[data-theme=dark] .ticker-controls button:hover{background:#303e47}
-[data-theme=dark] .project-placeholder{background:#29353e;border-color:#3f505b}
-[data-theme=dark] .project-tone-1{background:#343630;border-color:#505449}
-[data-theme=dark] .project-tone-2{background:#293932;border-color:#40574a}
-[data-theme=dark] .project-placeholder-top,[data-theme=dark] .project-placeholder-bottom h3,[data-theme=dark] .project-placeholder-bottom>span{color:#bbc8d0}
-[data-theme=dark] .project-art>span{color:#a2bac9;border-color:#819aa33b;background:#ffffff04}
-[data-theme=dark] .project-tone-1 .project-art>span{color:#bdbfaa}
-[data-theme=dark] .project-tone-2 .project-art>span{color:#a7c2b3}
+[data-theme=dark] .ticker-controls button:hover{background:#303e47;color:#fff}
 [data-theme=dark] .profile-section :focus-visible,[data-theme=dark] .projects-section :focus-visible,[data-theme=dark] .in-sections :focus-visible{outline-color:#9cc8e5}
 @media(max-width:1100px) and (min-width:901px){.site-header.in-sections .header-actions{gap:12px}.site-header.in-sections .section-navigation{gap:22px}}
 @media(max-width:700px){.header-actions{gap:9px}.theme-toggle{width:34px;height:36px}.site-header .contact-link{gap:6px}[data-theme=dark] .profile-section{padding-top:220px}}

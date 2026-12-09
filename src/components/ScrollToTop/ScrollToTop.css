@@ -1,0 +1,13 @@
+.scroll-to-top{position:fixed;right:24px;bottom:24px;z-index:22;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:rgba(242,244,244,.86);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:0 8px 24px rgba(24,35,46,.12);color:#2c363c;display:grid;place-items:center;cursor:pointer;transition:background .2s,color .2s,box-shadow .2s}
+.scroll-to-top:hover{background:#ffffff;color:#11171b;box-shadow:0 12px 28px rgba(24,35,46,.18)}
+.scroll-to-top-ring{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
+.scroll-to-top-track,.scroll-to-top-progress{fill:none;stroke-width:1.75}
+.scroll-to-top-track{stroke:rgba(120,136,145,.25)}
+.scroll-to-top-progress{stroke:currentColor;stroke-linecap:round}
+.scroll-to-top-arrow{position:relative;font-size:16px;line-height:1;font-weight:500}
+
+[data-theme=dark] .scroll-to-top{background:rgba(34,42,49,.86);color:#dce5eb;box-shadow:0 10px 28px rgba(0,0,0,.38)}
+[data-theme=dark] .scroll-to-top:hover{background:#2d3942;color:#ffffff}
+[data-theme=dark] .scroll-to-top-track{stroke:rgba(180,198,210,.2)}
+
+@media(max-width:700px){.scroll-to-top{right:16px;bottom:max(18px,env(safe-area-inset-bottom));width:40px;height:40px}}

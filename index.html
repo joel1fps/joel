@@ -4,7 +4,10 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#e6e8e9" />
-    <script>try { document.documentElement.dataset.theme = localStorage.getItem('portfolio-theme') === 'dark' ? 'dark' : 'light' } catch { document.documentElement.dataset.theme = 'light' }</script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <script>try { var isDark = localStorage.getItem('portfolio-theme') === 'dark'; document.documentElement.dataset.theme = isDark ? 'dark' : 'light'; var meta = document.querySelector('meta[name="theme-color"]'); if (meta) meta.setAttribute('content', isDark ? '#181d21' : '#e6e8e9'); } catch { document.documentElement.dataset.theme = 'light' }</script>
     <title>Joel Filho | Developer</title>
     <meta name="description" content="Portfólio de Joel de Freitas Gomes Filho — Developer focado em Python, C, React, SQL Server, Git e aplicações web." />
     <meta property="og:title" content="Joel Filho | Developer" />

@@ -32,6 +32,10 @@ export function createFrameLighting() {
   }
 
   return {
+    warm(image) {
+      if (!image) return
+      try { measure(image) } catch { /* Ignore probe failures. */ }
+    },
     correction(image, reference) {
       if (!reference) return 1
       // Failure to sample must never prevent rendering the original frame.

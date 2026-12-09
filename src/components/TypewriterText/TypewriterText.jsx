@@ -1,14 +1,12 @@
 import { useEffect, useState } from 'react'
-import { useReducedMotion } from 'motion/react'
 import { useLanguage } from '../../i18n/context.js'
 
 export default function TypewriterText({ text, active = true }) {
   const { t } = useLanguage()
-  const reduced = useReducedMotion()
   const [length, setLength] = useState(0)
   const [skip, setSkip] = useState(false)
   useEffect(() => {
-    if (!active || reduced || skip) return
+    if (!active || skip) return
     let current = 0
     let timer
     let cancelled = false
@@ -24,14 +22,23 @@ export default function TypewriterText({ text, active = true }) {
     }
     timer = setTimeout(type, 80)
     return () => { cancelled = true; clearTimeout(timer) }
-  }, [text, reduced, skip, active])
-  const complete = reduced || skip || length >= text.length
-  return <div className="typewriter">
-    <div className="typewriter-actions"><span>{t('Um pouco da minha trajetória', 'A little about my journey')}</span>{!complete && <button type="button" onClick={() => setSkip(true)}>{t('Mostrar texto completo', 'Show full text')} ↗</button>}</div>
-    <div className="typewriter-stage">
-      <p className="typewriter-reserve" aria-hidden="true">{text}</p>
-      <p className="typewriter-visible" aria-hidden="true">{complete ? text : text.slice(0, length)}{!complete && <span className="typing-cursor">▎</span>}</p>
-      <p className="profile-sr-only">{text}</p>
+  }, [text, skip, active])
+  const complete = skip || length >= text.length
+  return (
+    <div className="typewriter">
+      <div className="typewriter-actions">
+        <span>{t('Um pouco da minha trajetória', 'A little about my journey')}</span>
+        {!complete && (
+          <button type="button" onClick={() => setSkip(true)}>
+            {t('Mostrar texto completo', 'Show full text')} ↗
+          </button>
+        )}
+      </div>
+      <div className="typewriter-stage">
+        <p className="typewriter-reserve" aria-hidden="true">{text}</p>
+        <p className="typewriter-visible" aria-hidden="true">{complete ? text : text.slice(0, length)}{!complete && <span className="typing-cursor">▎</span>}</p>
+        <p className="profile-sr-only">{text}</p>
+      </div>
     </div>
-  </div>
+  )
 }
